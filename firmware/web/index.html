@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreePBX Select Gamepad Installer</title>
+<style>body{max-width:42rem;margin:3rem auto;padding:0 1.25rem;font:17px system-ui;color:#222;background:#f8f9fa}li{margin:.5em 0}code{background:#e4e7ea;padding:.2em}</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<h1>FreePBX Select Gamepad</h1>
+<p>Original ESP32 (WROOM-32 or WROVER) only. Connect its USB serial port and open this page using Chromium or Chrome.</p>
+<esp-web-install-button manifest="manifest.json"></esp-web-install-button>
+<p><a href="freepbxselect-gamepad.bin" download>Download merged firmware for fresh installation</a> (flash at <code>0x0</code>).</p>
+<h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1</li><li>GPIO 26 to GND: up / button 2</li><li>GPIO 27 to GND: right / button 3</li></ul>
+<p>Use normally open switches. Internal pull-ups are enabled. Pair <strong>FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
+<p>Preserve flash when updating if the installer offers that choice. To pair a different computer, forget the old device and erase flash when reinstalling. Never erase flash merely to update. The merged download overwrites the pairing partition; use the browser installer without erase for updates.</p>
+<p>Firefox does not support the Web Serial installer. Use Chromium or download the binary.</p>
+</html>

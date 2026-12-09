@@ -1,0 +1,24 @@
+{
+  "name": "FreePBX Select Gamepad",
+  "version": "1.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": 4096
+        },
+        {
+          "path": "partition-table.bin",
+          "offset": 32768
+        },
+        {
+          "path": "freepbxselect_gamepad.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

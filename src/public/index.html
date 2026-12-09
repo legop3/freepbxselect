@@ -70,7 +70,15 @@ let previousDpad=0;
 function pollGamepads(){
  let dpad=0;
  for(const p of navigator.getGamepads?.()??[]){
-  if(!p?.connected||p.mapping!=='standard')continue;
+  if(!p?.connected)continue;
+  // Our generic HID device also reports the physical switches as buttons 0–2.
+  if(p.mapping!=='standard' && /freepbx select gamepad/i.test(p.id)){
+   if(p.buttons[0]?.pressed)dpad|=1;
+   if(p.buttons[1]?.pressed)dpad|=2;
+   if(p.buttons[2]?.pressed)dpad|=4;
+   continue;
+  }
+  if(p.mapping!=='standard')continue;
   if(p.buttons[14]?.pressed)dpad|=1;
   if(p.buttons[12]?.pressed)dpad|=2;
   if(p.buttons[15]?.pressed)dpad|=4;

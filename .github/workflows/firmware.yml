@@ -1,0 +1,57 @@
+name: Build ESP32 Bluetooth gamepad
+on:
+  push:
+    branches: [main]
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gamepad-firmware
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and merge flash image
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          cd firmware
+          idf.py set-target esp32
+          idf.py build
+          idf.py merge-bin -o freepbxselect-gamepad.bin
+          mkdir -p ../dist
+          cp build/freepbxselect-gamepad.bin ../dist/
+          cp build/bootloader/bootloader.bin build/partition_table/partition-table.bin build/freepbxselect_gamepad.bin ../dist/
+          cp web/* ../dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freepbxselect-gamepad
+          path: dist/
+      - name: Publish downloadable firmware
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gamepad-firmware
+          name: ESP32 Bluetooth gamepad firmware
+          body: Original ESP32 only. Flash the merged binary at address 0x0.
+          files: dist/freepbxselect-gamepad.bin
+      - name: Upload browser flasher site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  pages:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy flasher (requires GitHub Pages Actions source)
+        id: deployment
+        uses: actions/deploy-pages@v4

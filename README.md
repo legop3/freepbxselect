@@ -55,3 +55,23 @@ When an incoming call arrives during an outbound call, the app transfers it to t
 Pushes to `main` trigger GitHub Actions, which builds and pushes `ghcr.io/legop3/freepbxselect:latest`.
 
 The Asterisk/Piper functionality must be tested with your actual FreePBX and SIP phone. Watch the Docker logs for speech synthesis errors and ARI failures.
+
+## ESP32 three-button Bluetooth controller
+
+Use an **original ESP32** (WROOM-32 / WROVER), not S3, C3 or C6. No additional software or reconnect service is required on Fedora.
+
+- [Browser firmware installer](https://legop3.github.io/freepbxselect/) (Chromium/Chrome, USB serial; requires GitHub Pages set to GitHub Actions).
+- [Download merged firmware](https://github.com/legop3/freepbxselect/releases/tag/gamepad-firmware) after the firmware workflow succeeds. For a fresh installation, flash at address `0x0` using esptool or an ESP32 flashing tool. The merged image overwrites NVS (including pairing); use the browser installer without erase for subsequent updates. For example: `esptool.py --chip esp32 --port /dev/ttyUSB0 write_flash 0x0 freepbxselect-gamepad.bin`.
+- Firmware source and build: `firmware/`, ESP-IDF v5.4.2, `idf.py set-target esp32 && idf.py build`.
+
+| Switch (normally open, other terminal to GND) | GPIO | Action |
+| --- | --- | --- |
+| Left | 25 | Button 1 |
+| Up | 26 | Button 2 |
+| Right | 27 | Button 3 |
+
+Pair **FreePBX Select Gamepad** once in Plasma Bluetooth settings; keep Bluetooth enabled and trust the device. Open FreePBX Select in a browser and press a button with the page visible once to expose the gamepad to the site. The web page must be served from a secure context (HTTPS or localhost) if required by the browser. A visible but unfocused window may continue polling; browsers can throttle or suspend hidden tabs.
+
+Classic Bluetooth HID uses the stack's persistent bonding/virtual cable. The controller retries its saved computer every five seconds after a failed attempt or disconnect, with no retry limit; a stalled connection operation causes a restart after 60 seconds. It does not enter application sleep. A held button across reconnection is ignored until released. If switching computers or repairing stale pairing, forget the old pairing and erase/reflash the ESP32. The installer and firmware build are separate from the Docker build.
+
+Hardware validation: pair, verify all three buttons, unplug/replug ESP32, reboot computer, disable/re-enable Bluetooth, move out of range, and repeat with the browser unfocused. No guarantee of 100% reconnection or background browser input until tested on the actual system.
