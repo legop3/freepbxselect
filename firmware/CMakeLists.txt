@@ -1,3 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(freepbxselect_gamepad)
+if(SELECT_KEYBOARD)
+    project(freepbxselect_keyboard)
+else()
+    project(freepbxselect_gamepad)
+endif()

@@ -5,7 +5,8 @@ const assets=new Map([
  ['/firmware/',['index.html','text/html; charset=utf-8']],
  ['/firmware/installer-page.js',['installer-page.js','text/javascript; charset=utf-8']],
  ['/firmware/manifest.json',['manifest.json','application/json; charset=utf-8']],
- ...['freepbxselect-gamepad.bin','bootloader.bin','partition-table.bin','freepbxselect_gamepad.bin'].map(name=>['/firmware/'+name,[name,'application/octet-stream']])
+ ['/firmware/manifest-keyboard.json',['manifest-keyboard.json','application/json; charset=utf-8']],
+ ...['freepbxselect-keyboard.bin','keyboard-bootloader.bin','keyboard-partition-table.bin','freepbxselect_keyboard.bin','freepbxselect-gamepad.bin','bootloader.bin','partition-table.bin','freepbxselect_gamepad.bin'].map(name=>['/firmware/'+name,[name,'application/octet-stream']])
 ]);
 export function serveFirmware(req,res,pathname,base=new URL('./public/firmware/',import.meta.url)){
  if(req.method!=='GET'&&req.method!=='HEAD')return false;

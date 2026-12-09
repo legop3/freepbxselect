@@ -70,6 +70,14 @@ Use an **original ESP32** (WROOM-32 / WROVER), not S3, C3 or C6. No additional s
 | Up | 26 | Button 2 |
 | Right | 27 | Button 3 |
 
+### Optional Bluetooth keyboard firmware
+
+The same installer also offers **Bluetooth keyboard**. No wiring changes are needed. Select it before flashing or download `/firmware/freepbxselect-keyboard.bin` for a fresh install at offset 0x0. Forget the previous Bluetooth device and erase flash when switching between HID types (hosts cache the descriptor and pairing data). Pair **FreePBX Select Keyboard** instead. GPIO 25 sends A (previous), GPIO 26 sends B (call/cancel/end), GPIO 27 sends C (next). Each physical press generates one key pulse, even if held; the web app ignores key repeats. The FreePBX Select browser page must have keyboard focus; use the original gamepad firmware for background gamepad polling. For accessibility switches on iOS, try adding each key as an external switch in Settings > Accessibility > Switch Control. Actual iPhone pairing, Switch Control recognition and Guided Access compatibility require device testing.
+
+To build the alternate firmware locally after configuring the ESP32 target, run `idf.py -B build-keyboard -DSELECT_KEYBOARD=ON build` and `idf.py -B build-keyboard -DSELECT_KEYBOARD=ON merge-bin -o freepbxselect-keyboard.bin`.
+
+### Gamepad pairing
+
 Pair **FreePBX Select Gamepad** once in Plasma Bluetooth settings; keep Bluetooth enabled and trust the device. Open FreePBX Select in a browser and press a button with the page visible once to expose the gamepad to the site. The web page must be served from a secure context (HTTPS or localhost) if required by the browser. A visible but unfocused window may continue polling; browsers can throttle or suspend hidden tabs.
 
 Classic Bluetooth HID uses the stack's persistent bonding/virtual cable. The controller retries its saved computer every five seconds after a failed attempt or disconnect, with no retry limit; a stalled connection operation causes a restart after 60 seconds. It does not enter application sleep. A held button across reconnection is ignored until released. If switching computers or repairing stale pairing, forget the old pairing and erase/reflash the ESP32. The Docker build bundles firmware automatically. GitHub Actions caches the compiled binary files keyed by the ESP32 firmware source; ordinary app changes do not download ESP-IDF. Local Docker builds compile using a native-architecture builder stage by default.

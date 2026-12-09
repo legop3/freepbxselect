@@ -1,5 +1,15 @@
 const status=document.getElementById('status');
 const installer=document.getElementById('installer');
+const variant=document.getElementById('firmware-type');
+function selectFirmware(){
+ const keyboard=variant.value==='keyboard';
+ installer.setAttribute('manifest',keyboard?'manifest-keyboard.json':'manifest.json');
+ document.getElementById('device-name').textContent=keyboard?'FreePBX Select Keyboard':'FreePBX Select Gamepad';
+ document.getElementById('firmware-description').textContent=keyboard?'Keyboard: A, B and C; works with the focused FreePBX Select page or accessibility switch setup.':'Gamepad: for browser Gamepad API input.';
+ document.getElementById('firmware-download').href=keyboard?'freepbxselect-keyboard.bin':'freepbxselect-gamepad.bin';
+}
+variant.addEventListener('change',selectFirmware);
+selectFirmware();
 const httpsLink=document.getElementById('https-link');
 const httpHelp=document.getElementById('http-help');
 if(!window.isSecureContext){

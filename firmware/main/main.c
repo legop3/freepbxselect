@@ -16,7 +16,17 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#ifdef SELECT_KEYBOARD
+#define DEVICE_NAME "FreePBX Select Keyboard"
+#define REPORT_SIZE 8
+#define HID_SUBCLASS ESP_HID_CLASS_KBD
+#define HID_MINOR ESP_BT_COD_MINOR_PERIPHERAL_KEYBOARD
+#else
 #define DEVICE_NAME "FreePBX Select Gamepad"
+#define REPORT_SIZE 4
+#define HID_SUBCLASS ESP_HID_CLASS_GPD
+#define HID_MINOR ESP_BT_COD_MINOR_PERIPHERAL_GAMEPAD
+#endif
 #define RETRY_MS 5000
 #define CONNECT_TIMEOUT_MS 60000
 #define DEBOUNCE_MS 30
@@ -25,6 +35,21 @@
 static const char *TAG = "selector";
 static const gpio_num_t pins[] = {GPIO_NUM_25, GPIO_NUM_26, GPIO_NUM_27};
 
+#ifdef SELECT_KEYBOARD
+// Standard eight-byte keyboard input report, without a report ID.
+// Modifier byte, reserved byte, six keyboard usages; one-byte LED output.
+static uint8_t descriptor[] = {
+    0x05,0x01, 0x09,0x06, 0xa1,0x01,
+    0x05,0x07, 0x19,0xe0, 0x29,0xe7, 0x15,0x00, 0x25,0x01,
+    0x75,0x01, 0x95,0x08, 0x81,0x02,
+    0x75,0x08, 0x95,0x01, 0x81,0x03,
+    0x05,0x08, 0x19,0x01, 0x29,0x05, 0x75,0x01, 0x95,0x05, 0x91,0x02,
+    0x75,0x03, 0x95,0x01, 0x91,0x03,
+    0x05,0x07, 0x19,0x00, 0x29,0x65, 0x15,0x00, 0x25,0x65,
+    0x75,0x08, 0x95,0x06, 0x81,0x00,
+    0xc0
+};
+#else
 // Three physical buttons, plus an actual HID hat switch and neutral X/Y axes.
 // Generic browser mappings use the three button bits; standard mappings use the hat.
 static uint8_t descriptor[] = {
@@ -41,9 +66,10 @@ static uint8_t descriptor[] = {
     0x75,0x08, 0x95,0x02, 0x81,0x02,
     0xc0
 };
+#endif
 static esp_hidd_app_param_t app = {
     .name = DEVICE_NAME, .description = "Three-button contact selector",
-    .provider = "FreePBX Select", .subclass = (0x02 << 2),
+    .provider = "FreePBX Select", .subclass = HID_SUBCLASS,
     .desc_list = descriptor, .desc_list_len = sizeof(descriptor)
 };
 static esp_hidd_qos_param_t qos;
@@ -83,10 +109,16 @@ static void disconnected(void) {
     set_state(WAITING);
     scan_waiting();
 }
-static void make_report(uint8_t mask, uint8_t out[4]) {
+static void make_report(uint8_t mask, uint8_t out[REPORT_SIZE]) {
+#ifdef SELECT_KEYBOARD
+    memset(out,0,REPORT_SIZE);
+    // A/B/C (USB HID usages 0x04/05/06), usable as accessibility switches.
+    out[2] = mask==1 ? 0x04 : mask==2 ? 0x05 : mask==4 ? 0x06 : 0;
+#else
     out[0] = mask;
     out[1] = mask==1 ? 6 : mask==2 ? 0 : mask==4 ? 2 : 8;
     out[2] = out[3] = 0;
+#endif
 }
 static void gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *p) {
     switch(event) {
@@ -153,12 +185,19 @@ static void hid_cb(esp_hidd_cb_event_t event, esp_hidd_cb_param_t *p) {
         }
         break;
     case ESP_HIDD_GET_REPORT_EVT: {
+#ifdef SELECT_KEYBOARD
+        if(p->get_report.report_type==ESP_HIDD_REPORT_TYPE_OUTPUT && p->get_report.report_id==0) {
+            uint8_t leds=0;
+            esp_bt_hid_device_send_report(ESP_HIDD_REPORT_TYPE_OUTPUT,0,1,&leds);
+            break;
+        }
+#endif
         if(p->get_report.report_type != ESP_HIDD_REPORT_TYPE_INPUT ||
            p->get_report.report_id != 0) {
             esp_bt_hid_device_report_error(ESP_HID_PAR_HANDSHAKE_RSP_ERR_INVALID_REP_ID);
             break;
         }
-        uint8_t value, data[4];
+        uint8_t value, data[REPORT_SIZE];
         portENTER_CRITICAL(&lock);
         value=reported;
         portEXIT_CRITICAL(&lock);
@@ -166,6 +205,14 @@ static void hid_cb(esp_hidd_cb_event_t event, esp_hidd_cb_param_t *p) {
         esp_bt_hid_device_send_report(ESP_HIDD_REPORT_TYPE_INPUT,0,sizeof(data),data);
         break;
     }
+    #ifdef SELECT_KEYBOARD
+    case ESP_HIDD_SET_REPORT_EVT:
+        // No physical LEDs; acknowledge the host keyboard LED report.
+        esp_bt_hid_device_report_error(p->set_report.report_type==ESP_HIDD_REPORT_TYPE_OUTPUT &&
+            p->set_report.report_id==0 && p->set_report.len==1 ?
+            ESP_HID_PAR_HANDSHAKE_RSP_SUCCESS : ESP_HID_PAR_HANDSHAKE_RSP_ERR_INVALID_PARAM);
+        break;
+#endif
     case ESP_HIDD_SEND_REPORT_EVT:
         // Retry the current state if the Bluetooth stack could not send it.
         if(p->send_report.status != ESP_HIDD_SUCCESS) {
@@ -233,9 +280,13 @@ static void controller_task(void *arg) {
                 else if(!sent && now-sent_at<MIN_NEUTRAL_MS) desired=0;
             }
             if(sent==0xff || desired!=sent) {
-                uint8_t data[4]; make_report(desired,data);
+                uint8_t data[REPORT_SIZE]; make_report(desired,data);
                 if(esp_bt_hid_device_send_report(ESP_HIDD_REPORT_TYPE_INTRDATA,0,sizeof(data),data)==ESP_OK) {
                     sent=desired; sent_at=now;
+#ifdef SELECT_KEYBOARD
+                    // One key pulse per physical press, even if held indefinitely.
+                    if(desired) armed=false;
+#endif
                     portENTER_CRITICAL(&lock);
                     if(state==CONNECTED) reported=desired;
                     portEXIT_CRITICAL(&lock);
@@ -265,7 +316,7 @@ void app_main(void) {
     ESP_ERROR_CHECK(esp_bt_gap_set_device_name(DEVICE_NAME));
     esp_bt_cod_t cod={0};
     cod.major=ESP_BT_COD_MAJOR_DEV_PERIPHERAL;
-    cod.minor=ESP_BT_COD_MINOR_PERIPHERAL_GAMEPAD;
+    cod.minor=HID_MINOR;
     ESP_ERROR_CHECK(esp_bt_gap_set_cod(cod,ESP_BT_SET_COD_MAJOR_MINOR));
     esp_bt_io_cap_t cap=ESP_BT_IO_CAP_NONE;
     ESP_ERROR_CHECK(esp_bt_gap_set_security_param(ESP_BT_SP_IOCAP_MODE,&cap,sizeof(cap)));

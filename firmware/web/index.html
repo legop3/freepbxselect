@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FreePBX Select Gamepad Installer</title>
+<title>FreePBX Select Controller Installer</title>
 <style>
 body{max-width:42rem;margin:3rem auto;padding:0 1.25rem;font:17px system-ui;color:#222;background:#f8f9fa}
 li{margin:.5em 0}code{background:#e4e7ea;padding:.2em;overflow-wrap:anywhere}
@@ -9,10 +9,13 @@ button:disabled{background:#777;cursor:not-allowed}
 section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:white}
 [hidden]{display:none!important}p{line-height:1.5}
 </style></head><body>
-<h1>FreePBX Select Gamepad</h1>
+<h1>FreePBX Select Controller</h1>
 <p>Plug the original ESP32 (WROOM-32 or WROVER) into this computer with a USB data cable.</p>
 <section>
 <h2>Flash ESP32</h2>
+<label for="firmware-type">Firmware</label>
+<select id="firmware-type"><option value="gamepad">Bluetooth gamepad (original)</option><option value="keyboard">Bluetooth keyboard</option></select>
+<p id="firmware-description">Gamepad: for browser Gamepad API input.</p>
 <p id="status" role="status">Checking browser and loading the local flasher…</p>
 <a id="https-link" class="primary" hidden>Open HTTPS flasher</a>
 <p id="https-help" hidden>The firmware server uses a locally generated certificate by default. If Chrome still blocks serial, use a trusted HTTPS reverse proxy, localhost, or the local-origin option below.</p>
@@ -23,9 +26,9 @@ section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:whi
 <p>This does not encrypt HTTP traffic. A trusted HTTPS connection is preferred.</p></details>
 <p>If connection fails, hold BOOT, briefly press EN, release BOOT, and try again. Close any other serial monitor first.</p>
 </section>
-<h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1</li><li>GPIO 26 to GND: up / button 2</li><li>GPIO 27 to GND: right / button 3</li></ul>
-<p>Use normally open switches. Pair <strong>FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
-<p>To preserve pairing during firmware updates, leave erase unchecked. To pair a different computer, forget the old device and erase flash when reinstalling.</p>
-<details><summary>Manual firmware download</summary><p><a href="freepbxselect-gamepad.bin" download>Download merged firmware</a> for fresh installation at offset <code>0x0</code> (overwrites pairing data).</p></details>
+<h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1 (keyboard A)</li><li>GPIO 26 to GND: up / button 2 (keyboard B)</li><li>GPIO 27 to GND: right / button 3 (keyboard C)</li></ul>
+<p>Use normally open switches. Pair <strong id="device-name">FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
+<p>To preserve pairing during firmware updates, leave erase unchecked. When changing firmware type or pairing a different device, forget the old Bluetooth device and choose erase flash when reinstalling.</p>
+<details><summary>Manual firmware download</summary><p><a id="firmware-download" href="freepbxselect-gamepad.bin" download>Download merged firmware</a> for fresh installation at offset <code>0x0</code> (overwrites pairing data).</p></details>
 <script type="module" src="installer-page.js"></script>
 </body></html>

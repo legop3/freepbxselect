@@ -8,6 +8,12 @@ COPY firmware/main ./main
 RUN bash -c 'source /opt/esp/idf/export.sh && idf.py set-target esp32 && idf.py build && idf.py merge-bin -o freepbxselect-gamepad.bin'
 RUN mkdir -p /firmware-dist && cp build/freepbxselect-gamepad.bin build/bootloader/bootloader.bin build/partition_table/partition-table.bin build/freepbxselect_gamepad.bin /firmware-dist/
 
+# Same hardware/config, separate build directory and HID identity.
+RUN bash -c 'source /opt/esp/idf/export.sh && idf.py -B build-keyboard -DSELECT_KEYBOARD=ON build && idf.py -B build-keyboard -DSELECT_KEYBOARD=ON merge-bin -o freepbxselect-keyboard.bin'
+RUN cp build-keyboard/freepbxselect-keyboard.bin build-keyboard/freepbxselect_keyboard.bin /firmware-dist/ && \
+    cp build-keyboard/bootloader/bootloader.bin /firmware-dist/keyboard-bootloader.bin && \
+    cp build-keyboard/partition_table/partition-table.bin /firmware-dist/keyboard-partition-table.bin
+
 FROM scratch AS firmware-export
 COPY --from=firmware /firmware-dist/ /
 

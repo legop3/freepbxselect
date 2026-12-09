@@ -64,7 +64,13 @@ window.addEventListener('resize',()=>{fitName();fitButtons()});
 async function refresh(){try{const r=await fetch('/api/state');if(!r.ok)throw Error();current=await r.json();showState(current)}catch{showName('Offline')}}
 for(let i=1;i<=3;i++)document.getElementById('b'+i).addEventListener('click',()=>action(i));
 async function action(key){try{await fetch('/api/'+key,{method:'POST'});await refresh()}catch{}}
-document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key==='ArrowLeft'?1:e.key==='ArrowRight'?3:e.key===' '||e.key==='Enter'?2:null;if(k!==null){e.preventDefault();action(k)}});
+function keyboardAction(e){
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ const key=e.key.toLowerCase();
+ const k=key==='arrowleft'||key==='a'?1:key==='arrowright'||key==='c'?3:key===' '||key==='enter'||key==='b'?2:null;
+ if(k!==null){e.preventDefault();action(k)}
+}
+document.addEventListener('keydown',keyboardAction);
 // Timer polling also works when the page is visible but not focused.
 let previousDpad=0;
 function pollGamepads(){
