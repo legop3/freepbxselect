@@ -52,7 +52,7 @@ When an incoming call arrives during an outbound call, the app transfers it to t
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions, which builds and pushes `ghcr.io/legop3/freepbxselect:latest`.
+Pushes to `main` trigger GitHub Actions, which tests the project and restores the cached ESP32 binaries (compiling both variants once only on a firmware-source cache miss). Native AMD64 and ARM64 runners then build and push their container images in parallel, using independent Docker layer caches. The final job combines both image digests into `ghcr.io/legop3/freepbxselect:latest` only after both builds succeed and the platform manifest has been checked. No emulation or changes to the Compose deployment are required.
 
 The Asterisk/Piper functionality must be tested with your actual FreePBX and SIP phone. Watch the Docker logs for speech synthesis errors and ARI failures.
 
