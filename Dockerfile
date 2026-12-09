@@ -1,17 +1,30 @@
-# Build the ESP32 binary on the builder's native architecture, not under ARM emulation.
+# syntax=docker/dockerfile:1
+ARG FIRMWARE_SOURCE=firmware-export
+# Compile only when firmware changes (CI caches just the exported binaries).
 FROM --platform=$BUILDPLATFORM espressif/idf:v5.4.2 AS firmware
 WORKDIR /controller
 COPY firmware/CMakeLists.txt firmware/sdkconfig.defaults ./
 COPY firmware/main ./main
 RUN bash -c 'source /opt/esp/idf/export.sh && idf.py set-target esp32 && idf.py build && idf.py merge-bin -o freepbxselect-gamepad.bin'
 RUN mkdir -p /firmware-dist && cp build/freepbxselect-gamepad.bin build/bootloader/bootloader.bin build/partition_table/partition-table.bin build/freepbxselect_gamepad.bin /firmware-dist/
-COPY firmware/web/ /firmware-dist/
 
-# Bundle the actual flashing UI and all of its JavaScript dependencies locally.
+FROM scratch AS firmware-export
+COPY --from=firmware /firmware-dist/ /
+
+FROM scratch AS firmware-cached
+COPY .build/firmware/ /
+
+FROM ${FIRMWARE_SOURCE} AS firmware-selected
+
+# Use the official precompiled browser distribution, including lazy-loaded chunks.
+# npm pack fetches the single published package without installing its dependencies.
 FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS flasher
 WORKDIR /bundle
-RUN npm install --no-audit --no-fund --save-exact esp-web-tools@10.4.0 esbuild@0.25.5
-RUN ./node_modules/.bin/esbuild node_modules/esp-web-tools/dist/install-button.js --bundle --format=esm --platform=browser --target=es2022 --outfile=/install-button.js
+RUN npm pack --ignore-scripts esp-web-tools@10.4.0 && \
+    tar -xzf esp-web-tools-10.4.0.tgz && \
+    test -s package/dist/web/install-button.js && \
+    test -n "$(find package/dist/web -name 'install-dialog-*.js' -print -quit)" && \
+    mkdir /flasher-dist && cp package/dist/web/*.js /flasher-dist/
 
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg espeak-ng python3 python3-venv ca-certificates curl openssl && rm -rf /var/lib/apt/lists/*
@@ -23,8 +36,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY src ./src
-COPY --from=firmware /firmware-dist/ ./src/public/firmware/
-COPY --from=flasher /install-button.js ./src/public/firmware/install-button.js
+COPY --from=firmware-selected / ./src/public/firmware/
+COPY firmware/web/ ./src/public/firmware/
+COPY --from=flasher /flasher-dist/ ./src/public/firmware/vendor/
 USER node
 EXPOSE 3000 3443 40000/udp
 CMD ["node","src/server.js"]

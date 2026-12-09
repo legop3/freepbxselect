@@ -19,7 +19,7 @@ if(!window.isSecureContext){
  status.textContent='This browser does not expose Web Serial. Open this page in desktop Chrome or Chromium and check that serial access is allowed.';
 }else{
  try{
-  await import('./install-button.js');
+  await import('./vendor/install-button.js');
   if(!customElements.get('esp-web-install-button'))throw Error('Flashing component did not register');
   if(installer.hasAttribute('install-unsupported'))throw Error('Web Serial is not supported or allowed');
   installer.hidden=false;

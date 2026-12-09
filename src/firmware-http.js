@@ -4,7 +4,6 @@ import fs from 'node:fs';
 const assets=new Map([
  ['/firmware/',['index.html','text/html; charset=utf-8']],
  ['/firmware/installer-page.js',['installer-page.js','text/javascript; charset=utf-8']],
- ['/firmware/install-button.js',['install-button.js','text/javascript; charset=utf-8']],
  ['/firmware/manifest.json',['manifest.json','application/json; charset=utf-8']],
  ...['freepbxselect-gamepad.bin','bootloader.bin','partition-table.bin','freepbxselect_gamepad.bin'].map(name=>['/firmware/'+name,[name,'application/octet-stream']])
 ]);
@@ -13,7 +12,10 @@ export function serveFirmware(req,res,pathname,base=new URL('./public/firmware/'
  if(pathname==='/firmware'){
   res.writeHead(308,{Location:'/firmware/','Cache-Control':'no-store'});res.end();return true;
  }
- const asset=assets.get(pathname);
+ // The upstream browser bundle imports sibling hashed JS chunks dynamically.
+ // Only flat JavaScript filenames within the dedicated vendor directory are served.
+ const vendor=/^\/firmware\/vendor\/([A-Za-z0-9_-]+\.js)$/.exec(pathname);
+ const asset=assets.get(pathname)||(vendor?[`vendor/${vendor[1]}`,'text/javascript; charset=utf-8']:null);
  if(!asset)return false;
  let body;
  try{body=fs.readFileSync(new URL(asset[0],base))}
