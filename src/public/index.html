@@ -65,7 +65,24 @@ async function refresh(){try{const r=await fetch('/api/state');if(!r.ok)throw Er
 for(let i=1;i<=3;i++)document.getElementById('b'+i).addEventListener('click',()=>action(i));
 async function action(key){try{await fetch('/api/'+key,{method:'POST'});await refresh()}catch{}}
 document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key==='ArrowLeft'?1:e.key==='ArrowRight'?3:e.key===' '||e.key==='Enter'?2:null;if(k!==null){e.preventDefault();action(k)}});
-let gameHeld=false;setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p){gameHeld=false;return}const k=p.buttons[0]?.pressed?2:p.buttons[14]?.pressed||p.axes[0]<-.6?1:p.buttons[15]?.pressed||p.axes[0]>.6?3:null;if(k!==null&&!gameHeld)action(k);gameHeld=!!k},100);
+// Timer polling also works when the page is visible but not focused.
+let previousDpad=0;
+function pollGamepads(){
+ let dpad=0;
+ for(const p of navigator.getGamepads?.()??[]){
+  if(!p?.connected||p.mapping!=='standard')continue;
+  if(p.buttons[14]?.pressed)dpad|=1;
+  if(p.buttons[12]?.pressed)dpad|=2;
+  if(p.buttons[15]?.pressed)dpad|=4;
+ }
+ const newlyPressed=dpad&~previousDpad;
+ previousDpad=dpad;
+ // Ignore diagonal presses so an accidental Up cannot initiate a call.
+ if(dpad===1&&(newlyPressed&1))action(1);
+ else if(dpad===2&&(newlyPressed&2))action(2);
+ else if(dpad===4&&(newlyPressed&4))action(3);
+}
+setInterval(pollGamepads,50);
 const stream=new EventSource('/api/events');stream.onmessage=e=>{current=JSON.parse(e.data);showState(current)};
 refresh();
 setInterval(refresh,60000);
