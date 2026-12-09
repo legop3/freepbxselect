@@ -1,3 +1,4 @@
+import {serveFirmware} from './firmware-http.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -336,6 +337,7 @@ rtp.on('message',(_,rinfo)=>{if(mediaChannel&&!remote)remote={address:rinfo.addr
 const html=fs.readFileSync(new URL('./public/index.html',import.meta.url));
 let queue=Promise.resolve();
 const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost');const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))};
+ if(serveFirmware(req,res,url.pathname))return;
  if(req.method==='GET'&&url.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return}
  if(url.pathname==='/health'){send(200,{ok:true,ari:ready});return}
  if(req.method==='GET'&&url.pathname==='/api/state'){send(200,state());return}

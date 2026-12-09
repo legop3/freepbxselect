@@ -1,0 +1,25 @@
+import fs from 'node:fs';
+
+// Explicit allowlist: never resolve arbitrary user-provided paths on disk.
+const assets=new Map([
+ ['/firmware/',['index.html','text/html; charset=utf-8']],
+ ['/firmware/manifest.json',['manifest.json','application/json; charset=utf-8']],
+ ...['freepbxselect-gamepad.bin','bootloader.bin','partition-table.bin','freepbxselect_gamepad.bin'].map(name=>['/firmware/'+name,[name,'application/octet-stream']])
+]);
+export function serveFirmware(req,res,pathname,base=new URL('./public/firmware/',import.meta.url)){
+ if(req.method!=='GET'&&req.method!=='HEAD')return false;
+ if(pathname==='/firmware'){
+  res.writeHead(308,{Location:'/firmware/','Cache-Control':'no-store'});res.end();return true;
+ }
+ const asset=assets.get(pathname);
+ if(!asset)return false;
+ let body;
+ try{body=fs.readFileSync(new URL(asset[0],base))}
+ catch(error){
+  console.error('Firmware asset unavailable:',asset[0],error.code);
+  res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
+  res.end(req.method==='HEAD'?undefined:'Firmware is not bundled in this installation. Use the published Docker image.');return true;
+ }
+ res.writeHead(200,{'Content-Type':asset[1],'Content-Length':body.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+ res.end(req.method==='HEAD'?undefined:body);return true;
+}
