@@ -1,3 +1,4 @@
+import {startFirmwareHttps} from './firmware-https.js';
 import {serveFirmware} from './firmware-http.js';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -327,6 +328,7 @@ async function shutdown(){
  console.log('Stopping FreePBX Select: releasing active Asterisk channels');
  try{await hang()}catch(e){console.error('Shutdown hangup:',e)}
  try{ws?.close()}catch{}
+ firmwareHttps?.close();
  server.close();
  rtp.close();
 }
@@ -345,4 +347,5 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  if(req.method==='POST'&&['/api/1','/api/2','/api/3'].includes(url.pathname)){const button=Number(url.pathname.slice(5));lastButton=button;buttonPress++;notify();queue=queue.catch(console.error).then(()=>button===1?navigation(-1):button===3?navigation(1):choose());queue.then(()=>send(200,state()),e=>{console.error(e);send(500,{error:'Operation failed'})});return}
  send(404,{error:'Not found'});
 });
+const firmwareHttps=startFirmwareHttps();
 server.listen(port,()=>console.log('FreePBX Select listening on',port));connect();

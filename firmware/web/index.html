@@ -1,19 +1,31 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FreePBX Select Gamepad Installer</title>
-<style>body{max-width:42rem;margin:3rem auto;padding:0 1.25rem;font:17px system-ui;color:#222;background:#f8f9fa}li{margin:.5em 0}code{background:#e4e7ea;padding:.2em}</style>
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
-<p><a href="/">Back to FreePBX Select</a></p>
+<style>
+body{max-width:42rem;margin:3rem auto;padding:0 1.25rem;font:17px system-ui;color:#222;background:#f8f9fa}
+li{margin:.5em 0}code{background:#e4e7ea;padding:.2em;overflow-wrap:anywhere}
+button,.primary{display:inline-block;background:#1763b6;color:white;border:0;border-radius:8px;padding:.8em 1.2em;font:600 1em system-ui;text-decoration:none;cursor:pointer}
+button:disabled{background:#777;cursor:not-allowed}
+section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:white}
+[hidden]{display:none!important}p{line-height:1.5}
+</style></head><body>
 <h1>FreePBX Select Gamepad</h1>
-<p>Original ESP32 (WROOM-32 or WROVER) only. Connect its USB serial port and open this page using Chromium or Chrome.</p>
-<p id="serial-warning" hidden>Browser flashing requires Chromium or Chrome and a secure origin (HTTPS or localhost). You can still download the firmware over HTTP below.</p>
-<esp-web-install-button manifest="manifest.json"></esp-web-install-button>
-<script>
-if(!window.isSecureContext||!('serial' in navigator))document.getElementById('serial-warning').hidden=false;
-</script>
-<p><a href="freepbxselect-gamepad.bin" download>Download merged firmware for fresh installation</a> (flash at <code>0x0</code>).</p>
+<p>Plug the original ESP32 (WROOM-32 or WROVER) into this computer with a USB data cable.</p>
+<section>
+<h2>Flash ESP32</h2>
+<p id="status" role="status">Checking browser and loading the local flasher…</p>
+<a id="https-link" class="primary" hidden>Open HTTPS flasher</a>
+<p id="https-help" hidden>The firmware server uses a locally generated certificate by default. If Chrome still blocks serial, use a trusted HTTPS reverse proxy, localhost, or the local-origin option below.</p>
+<esp-web-install-button manifest="manifest.json" hidden id="installer"><button slot="activate">Connect and flash ESP32</button></esp-web-install-button>
+<details id="http-help" hidden><summary>Use Chrome with this trusted LAN address</summary>
+<p>Chrome disables Web Serial on ordinary HTTP network addresses. If you control this server and trust your LAN, you can allow only this origin:</p>
+<ol><li>Open <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> in Chrome.</li><li>Add <code id="origin"></code> to the origin list, enable the setting, and relaunch Chrome.</li><li>Open this firmware page again.</li></ol>
+<p>This does not encrypt HTTP traffic. A trusted HTTPS connection is preferred.</p></details>
+<p>If connection fails, hold BOOT, briefly press EN, release BOOT, and try again. Close any other serial monitor first.</p>
+</section>
 <h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1</li><li>GPIO 26 to GND: up / button 2</li><li>GPIO 27 to GND: right / button 3</li></ul>
-<p>Use normally open switches. Internal pull-ups are enabled. Pair <strong>FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
-<p>Preserve flash when updating if the installer offers that choice. To pair a different computer, forget the old device and erase flash when reinstalling. Never erase flash merely to update. The merged download overwrites the pairing partition; use the browser installer without erase for updates.</p>
-<p>Firefox does not support the Web Serial installer. Use Chromium or download the binary.</p>
-</html>
+<p>Use normally open switches. Pair <strong>FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
+<p>To preserve pairing during firmware updates, leave erase unchecked. To pair a different computer, forget the old device and erase flash when reinstalling.</p>
+<details><summary>Manual firmware download</summary><p><a href="freepbxselect-gamepad.bin" download>Download merged firmware</a> for fresh installation at offset <code>0x0</code> (overwrites pairing data).</p></details>
+<script type="module" src="installer-page.js"></script>
+</body></html>

@@ -15,7 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check server syntax
-        run: node --check src/server.js
+        run: |
+          node --check src/server.js
+          node --check src/firmware-https.js
+          node --input-type=module --check < firmware/web/installer-page.js
       - name: Test browser gamepad mapping
         run: node --test tests/*.test.*
       - uses: docker/setup-buildx-action@v3
