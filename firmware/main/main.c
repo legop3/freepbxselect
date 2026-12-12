@@ -16,6 +16,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "reconnect_policy.h"
+#ifdef SELECT_KEEPALIVE
+#include "keepalive.h"
+#endif
 
 #ifdef SELECT_KEYBOARD
 #define DEVICE_NAME "FreePBX Select Keyboard"
@@ -354,4 +357,7 @@ void app_main(void) {
     changed_at=now_ms();
     ESP_ERROR_CHECK(esp_bt_hid_device_init());
     if(xTaskCreate(controller_task,"controller",4096,NULL,5,NULL)!=pdPASS) esp_restart();
+#ifdef SELECT_KEEPALIVE
+    keepalive_start();
+#endif
 }

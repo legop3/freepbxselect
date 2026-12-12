@@ -14,7 +14,7 @@ section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:whi
 <section>
 <h2>Flash ESP32</h2>
 <label for="firmware-type">Firmware</label>
-<select id="firmware-type"><option value="gamepad">Bluetooth gamepad (original)</option><option value="keyboard">Bluetooth keyboard</option></select>
+<select id="firmware-type"><option value="gamepad">Bluetooth gamepad (original)</option><option value="keyboard">Bluetooth keyboard</option><option value="keepalive">Bluetooth keyboard — Power Bank Keep-Alive</option></select>
 <p id="firmware-description">Gamepad: for browser Gamepad API input.</p>
 <p id="status" role="status">Checking browser and loading the local flasher…</p>
 <a id="https-link" class="primary" hidden>Open HTTPS flasher</a>
@@ -28,7 +28,7 @@ section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:whi
 </section>
 <h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1 (keyboard A)</li><li>GPIO 26 to GND: up / button 2 (keyboard B)</li><li>GPIO 27 to GND: right / button 3 (keyboard C)</li></ul>
 <p>Use normally open switches. Pair <strong id="device-name">FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
-<p>To preserve pairing during firmware updates, leave erase unchecked. When changing firmware type or pairing a different device, forget the old Bluetooth device and choose erase flash when reinstalling.</p>
+<p>To preserve pairing during firmware updates, leave erase unchecked. When switching between gamepad and keyboard HID types or pairing a different device, forget the old Bluetooth device and choose erase flash when reinstalling. Switching between the two keyboard variants does not require erasing.</p>
 <details><summary>Manual firmware download</summary><p><a id="firmware-download" href="freepbxselect-gamepad.bin" download>Download merged firmware</a> for fresh installation at offset <code>0x0</code> (overwrites pairing data).</p></details>
 <script type="module" src="installer-page.js"></script>
 </body></html>

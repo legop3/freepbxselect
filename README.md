@@ -52,7 +52,7 @@ When an incoming call arrives during an outbound call, the app transfers it to t
 
 ## Build
 
-Pushes to `main` trigger GitHub Actions, which tests the project and restores the cached ESP32 binaries (compiling both variants once only on a firmware-source cache miss). Native AMD64 and ARM64 runners then build and push their container images in parallel, using independent Docker layer caches. The final job combines both image digests into `ghcr.io/legop3/freepbxselect:latest` only after both builds succeed and the platform manifest has been checked. No emulation or changes to the Compose deployment are required.
+Pushes to `main` trigger GitHub Actions, which tests the project and restores the cached ESP32 binaries (compiling all firmware variants only on a firmware-source cache miss). Native AMD64 and ARM64 runners then build and push their container images in parallel, using independent Docker layer caches. The final job combines both image digests into `ghcr.io/legop3/freepbxselect:latest` only after both builds succeed and the platform manifest has been checked. No emulation or changes to the Compose deployment are required.
 
 The Asterisk/Piper functionality must be tested with your actual FreePBX and SIP phone. Watch the Docker logs for speech synthesis errors and ARI failures.
 
@@ -75,6 +75,14 @@ Use an **original ESP32** (WROOM-32 / WROVER), not S3, C3 or C6. No additional s
 The same installer also offers **Bluetooth keyboard**. No wiring changes are needed. Select it before flashing or download `/firmware/freepbxselect-keyboard.bin` for a fresh install at offset 0x0. Forget the previous Bluetooth device and erase flash when switching between HID types (hosts cache the descriptor and pairing data). Pair **FreePBX Select Keyboard** instead. GPIO 25 sends A (previous), GPIO 26 sends B (call/cancel/end), GPIO 27 sends C (next). Each physical press generates one key pulse, even if held; the web app ignores key repeats. The FreePBX Select browser page must have keyboard focus; use the original gamepad firmware for background gamepad polling. For accessibility switches on iOS, try adding each key as an external switch in Settings > Accessibility > Switch Control. Actual iPhone pairing, Switch Control recognition and Guided Access compatibility require device testing.
 
 To build the alternate firmware locally after configuring the ESP32 target, run `idf.py -B build-keyboard -DSELECT_KEYBOARD=ON build` and `idf.py -B build-keyboard -DSELECT_KEYBOARD=ON merge-bin -o freepbxselect-keyboard.bin`.
+
+### Optional power-bank keep-alive keyboard
+
+Choose **Bluetooth keyboard — Power Bank Keep-Alive** in the same installer. The HID name, descriptor, button mappings and reconnect logic are identical to the normal keyboard; switch between these keyboard builds without erasing flash to preserve bonding. This experimental build runs both CPU cores at 240 MHz, with two seconds of CPU load every five seconds. The load tasks run at lower priority than button handling and Bluetooth and block regularly to let the idle tasks run. Wi-Fi remains disabled to avoid shared-radio interference. No additional wiring or network connection is required.
+
+Actual additional current and power-bank shutdown thresholds vary. Test with the phone fully charged and screen asleep, verify button latency and reconnection during bursts, and monitor temperature. This build deliberately consumes additional battery power; it cannot prevent power interruption when a dock changes the power bank's charging mode. Switch back to the normal keyboard if it doesn't help or affects responsiveness. No claim of hardware-tested keep-alive behavior is made.
+
+The merged download is `/firmware/freepbxselect-keyboard-keepalive.bin` for fresh installs; use the web installer without erase to update an existing keyboard. To build locally in a separate configuration from the firmware directory: `idf.py -B build-keepalive -DSDKCONFIG=sdkconfig.keepalive -DSDKCONFIG_DEFAULTS='sdkconfig.defaults;sdkconfig.keepalive.defaults' -DSELECT_KEYBOARD=ON -DSELECT_KEEPALIVE=ON build`.
 
 ### Gamepad pairing
 

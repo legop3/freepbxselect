@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .build/firmware
-          key: esp32-idf-5.4.2-v2-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/sdkconfig.defaults', 'firmware/main/**') }}
+          key: esp32-idf-5.4.2-v2-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/sdkconfig.defaults', 'firmware/sdkconfig.keepalive.defaults', 'firmware/main/**') }}
       - uses: docker/setup-buildx-action@v3
         if: steps.firmware-cache.outputs.cache-hit != 'true'
       - name: Compile ESP32 firmware only on cache miss
@@ -40,7 +40,7 @@ jobs:
         run: docker buildx build --target firmware-export --platform linux/amd64 --output type=local,dest=.build/firmware .
       - name: Verify compiled firmware files
         run: |
-          for file in bootloader.bin partition-table.bin freepbxselect_gamepad.bin freepbxselect-gamepad.bin keyboard-bootloader.bin keyboard-partition-table.bin freepbxselect_keyboard.bin freepbxselect-keyboard.bin; do
+          for file in bootloader.bin partition-table.bin freepbxselect_gamepad.bin freepbxselect-gamepad.bin keyboard-bootloader.bin keyboard-partition-table.bin freepbxselect_keyboard.bin freepbxselect-keyboard.bin keepalive-bootloader.bin keepalive-partition-table.bin freepbxselect_keyboard_keepalive.bin freepbxselect-keyboard-keepalive.bin; do
             test -s ".build/firmware/$file" || exit 1
           done
       - name: Save firmware cache immediately

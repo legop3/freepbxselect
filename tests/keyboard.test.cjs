@@ -18,3 +18,10 @@ test('keyboard manifest references the separate build',()=>{
  const manifest=JSON.parse(fs.readFileSync('firmware/web/manifest-keyboard.json','utf8'));
  assert.deepEqual(manifest.builds[0].parts.map(p=>[p.path,p.offset]),[['keyboard-bootloader.bin',4096],['keyboard-partition-table.bin',32768],['freepbxselect_keyboard.bin',65536]]);
 });
+test('keep-alive manifest preserves keyboard identity and uses distinct binaries',()=>{
+ const normal=JSON.parse(fs.readFileSync('firmware/web/manifest-keyboard.json','utf8'));
+ const keepalive=JSON.parse(fs.readFileSync('firmware/web/manifest-keepalive.json','utf8'));
+ assert.equal(keepalive.name,normal.name);
+ assert.deepEqual(keepalive.builds[0].parts.map(p=>[p.path,p.offset]),[['keepalive-bootloader.bin',4096],['keepalive-partition-table.bin',32768],['freepbxselect_keyboard_keepalive.bin',65536]]);
+ assert.match(fs.readFileSync('firmware/web/index.html','utf8'),/value="keepalive"/);
+});

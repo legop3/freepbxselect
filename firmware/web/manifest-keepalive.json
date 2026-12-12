@@ -1,0 +1,24 @@
+{
+  "name": "FreePBX Select Keyboard",
+  "version": "1.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "keepalive-bootloader.bin",
+          "offset": 4096
+        },
+        {
+          "path": "keepalive-partition-table.bin",
+          "offset": 32768
+        },
+        {
+          "path": "freepbxselect_keyboard_keepalive.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

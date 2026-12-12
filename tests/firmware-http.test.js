@@ -16,6 +16,9 @@ test('installer and firmware are served by allowlisted paths, with redirect, HEA
  fs.writeFileSync(path.join(dir,'index.html'),'<h1>Installer</h1>');
  fs.writeFileSync(path.join(dir,'manifest.json'),'{"builds":[]}');
  fs.writeFileSync(path.join(dir,'manifest-keyboard.json'),'{"name":"Keyboard"}');
+ fs.writeFileSync(path.join(dir,'manifest-keepalive.json'),'{"name":"Keepalive"}');
+ for(const file of ['freepbxselect-keyboard-keepalive.bin','keepalive-bootloader.bin','keepalive-partition-table.bin','freepbxselect_keyboard_keepalive.bin'])
+  fs.writeFileSync(path.join(dir,file),Buffer.from([4,5,6]));
  for(const file of ['freepbxselect-keyboard.bin','keyboard-bootloader.bin','keyboard-partition-table.bin','freepbxselect_keyboard.bin'])
   fs.writeFileSync(path.join(dir,file),Buffer.from([1,2,3]));
  fs.writeFileSync(path.join(dir,'freepbxselect-gamepad.bin'),Buffer.from([0,1,2,255]));
@@ -38,6 +41,13 @@ test('installer and firmware are served by allowlisted paths, with redirect, HEA
   for(const file of ['freepbxselect-keyboard.bin','keyboard-bootloader.bin','keyboard-partition-table.bin','freepbxselect_keyboard.bin']){
    const response=await fetch(origin+'/firmware/'+file);
    assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'application/octet-stream');
+  }
+  const keepaliveManifest=await fetch(origin+'/firmware/manifest-keepalive.json');
+  assert.equal(keepaliveManifest.status,200);assert.deepEqual(await keepaliveManifest.json(),{name:'Keepalive'});
+  for(const file of ['freepbxselect-keyboard-keepalive.bin','keepalive-bootloader.bin','keepalive-partition-table.bin','freepbxselect_keyboard_keepalive.bin']){
+   const response=await fetch(origin+'/firmware/'+file);
+   assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'application/octet-stream');
+   assert.deepEqual(Buffer.from(await response.arrayBuffer()),Buffer.from([4,5,6]));
   }
   const binary=await fetch(origin+'/firmware/freepbxselect-gamepad.bin');assert.equal(binary.headers.get('content-type'),'application/octet-stream');assert.deepEqual(Buffer.from(await binary.arrayBuffer()),Buffer.from([0,1,2,255]));
   const head=await fetch(origin+'/firmware/freepbxselect-gamepad.bin',{method:'HEAD'});assert.equal(head.headers.get('content-length'),'4');assert.equal(await head.text(),'');

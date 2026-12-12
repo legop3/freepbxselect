@@ -2,11 +2,12 @@ const status=document.getElementById('status');
 const installer=document.getElementById('installer');
 const variant=document.getElementById('firmware-type');
 function selectFirmware(){
- const keyboard=variant.value==='keyboard';
- installer.setAttribute('manifest',keyboard?'manifest-keyboard.json':'manifest.json');
+ const keepalive=variant.value==='keepalive';
+ const keyboard=keepalive||variant.value==='keyboard';
+ installer.setAttribute('manifest',keepalive?'manifest-keepalive.json':keyboard?'manifest-keyboard.json':'manifest.json');
  document.getElementById('device-name').textContent=keyboard?'FreePBX Select Keyboard':'FreePBX Select Gamepad';
- document.getElementById('firmware-description').textContent=keyboard?'Keyboard: A, B and C; works with the focused FreePBX Select page or accessibility switch setup.':'Gamepad: for browser Gamepad API input.';
- document.getElementById('firmware-download').href=keyboard?'freepbxselect-keyboard.bin':'freepbxselect-gamepad.bin';
+ document.getElementById('firmware-description').textContent=keepalive?'Same keyboard and pairing; deliberately uses extra CPU power for 2 seconds every 5 seconds. No Wi-Fi. Experimental: test with your power bank.':keyboard?'Keyboard: A, B and C; works with the focused FreePBX Select page or accessibility switch setup.':'Gamepad: for browser Gamepad API input.';
+ document.getElementById('firmware-download').href=keepalive?'freepbxselect-keyboard-keepalive.bin':keyboard?'freepbxselect-keyboard.bin':'freepbxselect-gamepad.bin';
 }
 variant.addEventListener('change',selectFirmware);
 selectFirmware();
