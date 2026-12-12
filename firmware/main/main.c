@@ -15,6 +15,7 @@
 #include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "reconnect_policy.h"
 
 #ifdef SELECT_KEYBOARD
 #define DEVICE_NAME "FreePBX Select Keyboard"
@@ -27,7 +28,6 @@
 #define HID_SUBCLASS ESP_HID_CLASS_GPD
 #define HID_MINOR ESP_BT_COD_MINOR_PERIPHERAL_GAMEPAD
 #endif
-#define RETRY_MS 5000
 #define CONNECT_TIMEOUT_MS 60000
 #define DEBOUNCE_MS 30
 #define MIN_PRESS_MS 150
@@ -79,16 +79,28 @@ static link_state_t state = STARTING;
 static bool have_host;
 static esp_bd_addr_t host;
 static int64_t changed_at;
+static unsigned retry_delay_ms;
 static unsigned generation;
 static uint8_t reported;
 static int64_t now_ms(void) { return esp_timer_get_time()/1000; }
 
-static void set_state(link_state_t next) {
-    portENTER_CRITICAL(&lock);
+// Called with lock held; duplicate callbacks must not postpone the next retry.
+static void set_state_locked(link_state_t next) {
+    if(state==next) return;
+    if(next==WAITING) {
+        retry_delay_ms = state==CONNECTING ?
+            reconnect_delay_after_failure(retry_delay_ms) : 0;
+    } else if(next==CONNECTED) {
+        retry_delay_ms=0;
+    }
     state = next;
     changed_at = now_ms();
     generation++;
     reported = 0;
+}
+static void set_state(link_state_t next) {
+    portENTER_CRITICAL(&lock);
+    set_state_locked(next);
     portEXIT_CRITICAL(&lock);
 }
 static void remember_host(const uint8_t *address) {
@@ -100,7 +112,9 @@ static void remember_host(const uint8_t *address) {
 static void scan_waiting(void) {
     portENTER_CRITICAL(&lock);
     bool paired = have_host;
+    bool waiting = state==WAITING;
     portEXIT_CRITICAL(&lock);
+    if(!waiting) return;
     // Do not advertise for new pairings when a saved computer is known.
     esp_bt_gap_set_scan_mode(ESP_BT_CONNECTABLE,
         paired ? ESP_BT_NON_DISCOVERABLE : ESP_BT_GENERAL_DISCOVERABLE);
@@ -108,6 +122,15 @@ static void scan_waiting(void) {
 static void disconnected(void) {
     set_state(WAITING);
     scan_waiting();
+}
+// A rejected API call must not undo an asynchronous connection that has
+// already completed, or count the same failure twice.
+static void connect_request_failed(unsigned attempt_generation) {
+    portENTER_CRITICAL(&lock);
+    bool current=state==CONNECTING && generation==attempt_generation;
+    if(current) set_state_locked(WAITING);
+    portEXIT_CRITICAL(&lock);
+    if(current) scan_waiting();
 }
 static void make_report(uint8_t mask, uint8_t out[REPORT_SIZE]) {
 #ifdef SELECT_KEYBOARD
@@ -247,19 +270,24 @@ static void controller_task(void *arg) {
         unsigned gen;
         int64_t since;
         bool attempt=false;
+        unsigned attempt_generation=0;
+        unsigned attempt_delay_ms=0;
         esp_bd_addr_t target;
         portENTER_CRITICAL(&lock);
         link=state; since=now-changed_at; gen=generation;
-        if(link==WAITING && have_host && since>=RETRY_MS) {
+        if(link==WAITING && have_host && since>=retry_delay_ms) {
             memcpy(target,host,sizeof(target));
-            state=CONNECTING; changed_at=now; generation++;
+            attempt_delay_ms=retry_delay_ms;
+            set_state_locked(CONNECTING);
+            attempt_generation=generation;
             attempt=true;
         }
         portEXIT_CRITICAL(&lock);
 
         if(attempt) {
-            ESP_LOGI(TAG,"Reconnecting to saved computer");
-            if(esp_bt_hid_device_connect(target)!=ESP_OK) disconnected();
+            ESP_LOGI(TAG,"Reconnecting to saved host (retry delay %u ms)",attempt_delay_ms);
+            if(esp_bt_hid_device_connect(target)!=ESP_OK)
+                connect_request_failed(attempt_generation);
         } else if((link==CONNECTING || link==STARTING) && since>CONNECT_TIMEOUT_MS) {
             ESP_LOGW(TAG,"Bluetooth operation timed out; restarting");
             esp_restart();
