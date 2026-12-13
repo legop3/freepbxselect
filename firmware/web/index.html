@@ -27,6 +27,7 @@ section{padding:1.2em;border:1px solid #d0d5dd;border-radius:12px;background:whi
 <p>If connection fails, hold BOOT, briefly press EN, release BOOT, and try again. Close any other serial monitor first.</p>
 </section>
 <h2>Wiring</h2><ul><li>GPIO 25 to GND: left / button 1 (keyboard A)</li><li>GPIO 26 to GND: up / button 2 (keyboard B)</li><li>GPIO 27 to GND: right / button 3 (keyboard C)</li></ul>
+<p>Optional status LED: GPIO 23 → 330–470 Ω resistor → LED anode (long leg); LED cathode → GND. Flashes twice per second while Bluetooth HID is disconnected, solid when connected. Available in all firmware variants.</p>
 <p>Use normally open switches. Pair <strong id="device-name">FreePBX Select Gamepad</strong> in the computer's Bluetooth settings once.</p>
 <p>To preserve pairing during firmware updates, leave erase unchecked. When switching between gamepad and keyboard HID types or pairing a different device, forget the old Bluetooth device and choose erase flash when reinstalling. Switching between the two keyboard variants does not require erasing.</p>
 <details><summary>Manual firmware download</summary><p><a id="firmware-download" href="freepbxselect-gamepad.bin" download>Download merged firmware</a> for fresh installation at offset <code>0x0</code> (overwrites pairing data).</p></details>

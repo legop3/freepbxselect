@@ -70,6 +70,8 @@ Use an **original ESP32** (WROOM-32 / WROVER), not S3, C3 or C6. No additional s
 | Up | 26 | Button 2 |
 | Right | 27 | Button 3 |
 
+All three firmware variants support an optional active-high connection status LED on GPIO 23. Wire GPIO 23 through a 330–470 ohm resistor to the LED anode (long leg), and the cathode to GND. The LED flashes twice per second while Bluetooth HID is not connected, and stays solid when connected. No LED is required for normal controller operation.
+
 ### Optional Bluetooth keyboard firmware
 
 The same installer also offers **Bluetooth keyboard**. No wiring changes are needed. Select it before flashing or download `/firmware/freepbxselect-keyboard.bin` for a fresh install at offset 0x0. Forget the previous Bluetooth device and erase flash when switching between HID types (hosts cache the descriptor and pairing data). Pair **FreePBX Select Keyboard** instead. GPIO 25 sends A (previous), GPIO 26 sends B (call/cancel/end), GPIO 27 sends C (next). Each physical press generates one key pulse, even if held; the web app ignores key repeats. The FreePBX Select browser page must have keyboard focus; use the original gamepad firmware for background gamepad polling. For accessibility switches on iOS, try adding each key as an external switch in Settings > Accessibility > Switch Control. Actual iPhone pairing, Switch Control recognition and Guided Access compatibility require device testing.

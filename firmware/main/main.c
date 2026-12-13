@@ -16,6 +16,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "reconnect_policy.h"
+#include "status_led.h"
 #ifdef SELECT_KEEPALIVE
 #include "keepalive.h"
 #endif
@@ -31,6 +32,7 @@
 #define HID_SUBCLASS ESP_HID_CLASS_GPD
 #define HID_MINOR ESP_BT_COD_MINOR_PERIPHERAL_GAMEPAD
 #endif
+#define STATUS_LED_GPIO GPIO_NUM_23
 #define CONNECT_TIMEOUT_MS 60000
 #define DEBOUNCE_MS 30
 #define MIN_PRESS_MS 150
@@ -286,6 +288,9 @@ static void controller_task(void *arg) {
         }
         portEXIT_CRITICAL(&lock);
 
+        // Reflect HID readiness, not pairing or the CPU keep-alive activity.
+        gpio_set_level(STATUS_LED_GPIO,status_led_level(link==CONNECTED,now));
+
         if(attempt) {
             ESP_LOGI(TAG,"Reconnecting to saved host (retry delay %u ms)",attempt_delay_ms);
             if(esp_bt_hid_device_connect(target)!=ESP_OK)
@@ -335,6 +340,11 @@ void app_main(void) {
         .mode=GPIO_MODE_INPUT,.pull_up_en=GPIO_PULLUP_ENABLE,
         .pull_down_en=GPIO_PULLDOWN_DISABLE,.intr_type=GPIO_INTR_DISABLE};
     ESP_ERROR_CHECK(gpio_config(&io));
+    gpio_config_t led={.pin_bit_mask=(1ULL<<STATUS_LED_GPIO),
+        .mode=GPIO_MODE_OUTPUT,.pull_up_en=GPIO_PULLUP_DISABLE,
+        .pull_down_en=GPIO_PULLDOWN_DISABLE,.intr_type=GPIO_INTR_DISABLE};
+    ESP_ERROR_CHECK(gpio_config(&led));
+    ESP_ERROR_CHECK(gpio_set_level(STATUS_LED_GPIO,1));
     ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_BLE));
     esp_bt_controller_config_t cfg=BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_bt_controller_init(&cfg));
