@@ -17,6 +17,11 @@
 #include "freertos/task.h"
 #include "reconnect_policy.h"
 #include "status_led.h"
+#include "sdkconfig.h"
+
+#if !defined(CONFIG_BT_CLASSIC_MAX_RECONNECT_ON_COLLISION) || CONFIG_BT_CLASSIC_MAX_RECONNECT_ON_COLLISION < 10
+#error "Classic Bluetooth collision retry support is required (ESP-IDF v5.4.5 or newer)"
+#endif
 #ifdef SELECT_KEEPALIVE
 #include "keepalive.h"
 #endif
@@ -33,7 +38,8 @@
 #define HID_MINOR ESP_BT_COD_MINOR_PERIPHERAL_GAMEPAD
 #endif
 #define STATUS_LED_GPIO GPIO_NUM_23
-#define CONNECT_TIMEOUT_MS 60000
+#define CONNECT_TIMEOUT_MS 10000
+#define STARTUP_TIMEOUT_MS 60000
 #define DEBOUNCE_MS 30
 #define MIN_PRESS_MS 150
 #define MIN_NEUTRAL_MS 100
@@ -183,7 +189,10 @@ static void hid_cb(esp_hidd_cb_event_t event, esp_hidd_cb_param_t *p) {
         break;
     }
     case ESP_HIDD_OPEN_EVT:
-        if(p->open.status != ESP_HIDD_SUCCESS) { disconnected(); break; }
+        if(p->open.status != ESP_HIDD_SUCCESS) {
+            ESP_LOGW(TAG,"HID open failed: status=%d conn_status=%d",p->open.status,p->open.conn_status);
+            disconnected(); break;
+        }
         if(p->open.conn_status == ESP_HIDD_CONN_STATE_CONNECTED) {
             remember_host(p->open.bd_addr);
             set_state(CONNECTED);
@@ -295,8 +304,10 @@ static void controller_task(void *arg) {
             ESP_LOGI(TAG,"Reconnecting to saved host (retry delay %u ms)",attempt_delay_ms);
             if(esp_bt_hid_device_connect(target)!=ESP_OK)
                 connect_request_failed(attempt_generation);
-        } else if((link==CONNECTING || link==STARTING) && since>CONNECT_TIMEOUT_MS) {
-            ESP_LOGW(TAG,"Bluetooth operation timed out; restarting");
+        } else if((link==CONNECTING && since>CONNECT_TIMEOUT_MS) ||
+                  (link==STARTING && since>STARTUP_TIMEOUT_MS)) {
+            ESP_LOGW(TAG,"Bluetooth %s timed out after %lld ms; restarting",
+                     link==CONNECTING?"connection":"startup",(long long)since);
             esp_restart();
         }
 

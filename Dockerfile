@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 ARG FIRMWARE_SOURCE=firmware-export
 # Compile only when firmware changes (CI caches just the exported binaries).
-FROM --platform=$BUILDPLATFORM espressif/idf:v5.4.2 AS firmware
+FROM --platform=$BUILDPLATFORM espressif/idf:v5.4.5 AS firmware
 WORKDIR /controller
 COPY firmware/CMakeLists.txt firmware/sdkconfig.defaults firmware/sdkconfig.keepalive.defaults ./
 COPY firmware/main ./main
