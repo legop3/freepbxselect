@@ -91,8 +91,7 @@ static int64_t now_ms(void) { return esp_timer_get_time()/1000; }
 static void set_state_locked(link_state_t next) {
     if(state==next) return;
     if(next==WAITING) {
-        retry_delay_ms = state==CONNECTING ?
-            reconnect_delay_after_failure(retry_delay_ms) : 0;
+        retry_delay_ms = reconnect_delay(state==CONNECTING);
     } else if(next==CONNECTED) {
         retry_delay_ms=0;
     }

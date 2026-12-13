@@ -23,7 +23,7 @@ jobs:
           node --input-type=module --check < firmware/web/installer-page.js
       - name: Test browser and firmware routes
         run: node --test tests/*.test.*
-      - name: Test firmware reconnect backoff
+      - name: Test firmware fixed reconnect interval
         run: |
           cc -std=c11 -Wall -Wextra -Werror tests/reconnect_policy_test.c -o /tmp/reconnect-policy-test
           /tmp/reconnect-policy-test
